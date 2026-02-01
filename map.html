@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מפת התמצאות: קרית הכבאות</title>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --accent-color: #e67e22; /* כתום כבאות */
+            --secondary-accent: #3498db; /* כחול */
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: 'Heebo', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary-color), #4ca1af);
+            color: white;
+            width: 100%;
+            padding: 20px 0;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            margin: 0;
+            font-weight: 900;
+            letter-spacing: 1px;
+        }
+
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            max-width: 1400px;
+            width: 95%;
+            margin: 30px auto;
+            gap: 30px;
+            justify-content: center;
+        }
+
+        /* --- Control Panel --- */
+        .controls {
+            flex: 1;
+            min-width: 300px;
+            max-width: 400px;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+            height: fit-content;
+        }
+
+        label {
+            font-weight: 700;
+            display: block;
+            margin-bottom: 10px;
+            color: var(--primary-color);
+            font-size: 1.1rem;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px;
+            font-size: 1rem;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            background-color: #fff;
+            font-family: 'Heebo', sans-serif;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: var(--secondary-accent);
+        }
+
+        .info-box {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 10px;
+            background-color: #f8f9fa;
+            border-right: 5px solid #ccc;
+            transition: all 0.3s ease;
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        .info-box.active {
+            opacity: 1;
+            transform: translateY(0);
+            border-color: var(--accent-color);
+            background-color: #fff3e0;
+        }
+
+        .info-title {
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        .info-detail {
+            margin: 8px 0;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .info-detail span {
+            font-weight: 700;
+            margin-left: 8px;
+            color: var(--secondary-accent);
+        }
+
+        /* --- Map Area --- */
+        .map-wrapper {
+            flex: 2;
+            min-width: 300px;
+            position: relative;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            background: white;
+        }
+
+        .map-image {
+            width: 100%;
+            display: block;
+            height: auto;
+        }
+
+        /* Hotspots (Invisible Buttons) */
+        .hotspot {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            z-index: 10;
+        }
+
+        .hotspot:hover {
+            background: rgba(230, 126, 34, 0.3);
+            border: 2px solid var(--accent-color);
+            box-shadow: 0 0 10px var(--accent-color);
+        }
+
+        .hotspot.selected {
+            background: rgba(52, 152, 219, 0.4);
+            border: 2px solid var(--secondary-accent);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(52, 152, 219, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(52, 152, 219, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(52, 152, 219, 0); }
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            .controls {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>מערכת איתור כיתות - קרית הכבאות</h1>
+</header>
+
+<div class="container">
+    
+    <div class="controls">
+        <label for="roomSelect">בחר כיתה לניווט:</label>
+        <select id="roomSelect">
+            <option value="" disabled selected>-- בחר כיתה מהרשימה --</option>
+            </select>
+
+        <div id="infoBox" class="info-box">
+            <div class="info-title" id="infoName">שם הכיתה</div>
+            <div class="info-detail"><span>מבנה:</span> <div id="infoBuilding"></div></div>
+            <div class="info-detail"><span>קומה:</span> <div id="infoFloor"></div></div>
+            <div class="info-detail"><span>מיקום:</span> <div id="infoSide"></div></div>
+        </div>
+        
+        <div style="margin-top: 20px; font-size: 0.9em; color: #666;">
+            * ניתן ללחוץ גם על הכיתות בתמונה לקבלת מידע.
+        </div>
+    </div>
+
+    <div class="map-wrapper" id="mapContainer">
+        <img src="מפת התמצאות.jpg" alt="מפת כיתות קרית הכבאות" class="map-image">
+        
+        </div>
+</div>
+
+<script>
+    // --- Data Configuration ---
+    // Coordinates are estimated percentages: [top, left, width, height]
+    const roomsData = [
+        // בניין התחנה (Right Building)
+        // קומה שלישית - מזרחי (צפון לדרום: נשר, אלמוג, אשד, סער) - Visual Top Layer
+        { id: "nesher", name: "נשר", building: "בניין התחנה", floor: "קומה 3 (עליונה)", side: "צד מזרחי", coords: [19, 64, 8, 12] },
+        { id: "almog", name: "אלמוג", building: "בניין התחנה", floor: "קומה 3 (עליונה)", side: "צד מזרחי", coords: [19, 72, 7, 12] },
+        { id: "eshed", name: "אשד", building: "בניין התחנה", floor: "קומה 3 (עליונה)", side: "צד מזרחי", coords: [19, 80, 7, 12] },
+        { id: "saar", name: "סער", building: "בניין התחנה", floor: "קומה 3 (עליונה)", side: "צד מזרחי", coords: [19, 88, 7, 12] },
+        
+        // קומה שלישית - מערבי (המשך המסדרון: אלון, רותם, סלע) - Visual Middle Layer of Right Building
+        { id: "alon", name: "אלון", building: "בניין התחנה", floor: "קומה 3 (עליונה)", side: "צד מערבי", coords: [46, 59, 9, 14] },
+        { id: "rotem", name: "רותם", building: "בניין התחנה", floor: "קומה 3 (עליונה)", side: "צד מערבי", coords: [46, 68, 8, 14] },
+        { id: "sela", name: "סלע", building: "בניין התחנה", floor: "קומה 3 (עליונה)", side: "צד מערבי", coords: [46, 76, 8, 14] },
+
+        // קומת קרקע - געש - Visual Bottom Layer of Right Building
+        { id: "gaash", name: "געש", building: "בניין התחנה", floor: "קומת קרקע", side: "-", coords: [70, 70, 10, 14] },
+
+        // בניין המכללה (Left Building)
+        // קומה שניה - מזרחי (לפיד, שלהבת) - Visual Top Layer
+        { id: "shalhevet", name: "שלהבת", building: "בניין המכללה", floor: "קומה 2", side: "צד מזרחי", coords: [24, 25, 8, 13] },
+        { id: "lapid", name: "לפיד", building: "בניין המכללה", floor: "קומה 2", side: "צד מזרחי", coords: [24, 33, 7, 13] }, // Position flipped based on visual assumption of East-West
+
+        // קומה ראשונה - מערב למזרח (בן גוריון... שקד) - Visual Middle Layer
+        { id: "bengurion", name: "בן גוריון", building: "בניין המכללה", floor: "קומה 1", side: "צד מערבי", coords: [51, 15, 7, 13] },
+        { id: "rimon", name: "רימון", building: "בניין המכללה", floor: "קומה 1", side: "-", coords: [51, 23, 6, 13] },
+        { id: "teana", name: "תאנה", building: "בניין המכללה", floor: "קומה 1", side: "-", coords: [51, 29, 6, 13] },
+        { id: "tamar", name: "תמר", building: "בניין המכללה", floor: "קומה 1", side: "-", coords: [51, 35, 6, 13] },
+        { id: "gefen", name: "גפן", building: "בניין המכללה", floor: "קומה 1", side: "-", coords: [51, 41, 6, 13] },
+        { id: "shaked", name: "שקד", building: "בניין המכללה", floor: "קומה 1", side: "צד מזרחי", coords: [43, 47, 5, 10] }, // Side box
+
+        // קומת קרקע - הדס - Visual Bottom Layer
+        { id: "hadas", name: "הדס", building: "בניין המכללה", floor: "קומת קרקע", side: "צד מערבי", coords: [72, 18, 9, 13] }
+    ];
+
+    const selectEl = document.getElementById('roomSelect');
+    const mapContainer = document.getElementById('mapContainer');
+    const infoBox = document.getElementById('infoBox');
+
+    // 1. Initialize System
+    function init() {
+        // Sort rooms alphabetically for the dropdown
+        const sortedRooms = [...roomsData].sort((a, b) => a.name.localeCompare(b.name));
+
+        sortedRooms.forEach(room => {
+            // Populate Select
+            const option = document.createElement('option');
+            option.value = room.id;
+            option.textContent = room.name;
+            selectEl.appendChild(option);
+
+            // Create Hotspot on Map
+            // Finding the original room object to get coords
+            const originalRoom = roomsData.find(r => r.id === room.id);
+            createHotspot(originalRoom);
+        });
+    }
+
+    // 2. Create Hotspot Elements
+    function createHotspot(room) {
+        const div = document.createElement('div');
+        div.className = 'hotspot';
+        div.id = `hs-${room.id}`;
+        div.title = `לחץ לפרטים על כיתת ${room.name}`;
+        
+        // Apply percent based positioning
+        div.style.top = room.coords[0] + '%';
+        div.style.left = room.coords[1] + '%';
+        div.style.width = room.coords[2] + '%';
+        div.style.height = room.coords[3] + '%';
+
+        // Click Event
+        div.addEventListener('click', () => {
+            selectRoom(room.id);
+        });
+
+        mapContainer.appendChild(div);
+    }
+
+    // 3. Selection Logic
+    function selectRoom(id) {
+        const room = roomsData.find(r => r.id === id);
+        if (!room) return;
+
+        // Update Dropdown value
+        selectEl.value = id;
+
+        // Update Info Box
+        document.getElementById('infoName').textContent = "כיתת " + room.name;
+        document.getElementById('infoBuilding').textContent = room.building;
+        document.getElementById('infoFloor').textContent = room.floor;
+        document.getElementById('infoSide').textContent = room.side;
+
+        // Show Info Box
+        infoBox.classList.add('active');
+
+        // Highlight Hotspot
+        document.querySelectorAll('.hotspot').forEach(el => el.classList.remove('selected'));
+        const activeHs = document.getElementById(`hs-${id}`);
+        if(activeHs) activeHs.classList.add('selected');
+    }
+
+    // Event Listener for Dropdown
+    selectEl.addEventListener('change', (e) => {
+        selectRoom(e.target.value);
+    });
+
+    // Run Init
+    init();
+
+</script>
+
+</body>
+</html>
